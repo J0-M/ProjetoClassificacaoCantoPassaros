@@ -101,23 +101,33 @@ def preparar_pastas(*pastas):
         os.makedirs(pasta, exist_ok=True)
 
 def balancear(X, y, strategy, random_state=10):
+    n_antes = len(y)
+    n_classes = len(np.unique(y))
+    contagem = Counter(y)
+    majoritaria = max(contagem.values())
+
     if strategy == "none":
         return X, y
 
     if strategy == "ros":
-        return RandomOverSampler(random_state=random_state).fit_resample(X, y)
+        Xb, yb = RandomOverSampler(random_state=random_state).fit_resample(X, y)
 
-    if strategy == "smote":
-        min_count = min(Counter(y).values())
+    elif strategy == "smote":
+        min_count = min(contagem.values())
         k = min(5, min_count - 1)
-        
         if k < 1:
             logging.warning(f"Classe minoritária tem {min_count} amostra(s); SMOTE inviável, usando ROS como fallback.")
-            return RandomOverSampler(random_state=random_state).fit_resample(X, y)
-        
-        return SMOTE(random_state=random_state, k_neighbors=k).fit_resample(X, y)
+            Xb, yb = RandomOverSampler(random_state=random_state).fit_resample(X, y)
+        else:
+            Xb, yb = SMOTE(random_state=random_state, k_neighbors=k).fit_resample(X, y)
+    else:
+        raise ValueError(f"Estratégia de balanceamento desconhecida: {strategy}")
 
-    raise ValueError(f"Estratégia de balanceamento desconhecida: {strategy}")
+    logging.info(
+        f"Balanceamento ({strategy}): antes={n_antes} | depois={len(yb)} | "
+        f"geradas={len(yb) - n_antes} | classes={n_classes} | majoritária={majoritaria}"
+    )
+    return Xb, yb
 
 #################################################
 
